@@ -27,25 +27,16 @@
         state: directory
         mode: "0755"
 
-    - name: Copy docker-compose.yml
-      copy:
-        src: ../../docker-compose.yml
-        dest: "{{ app_dir }}/docker-compose.yml"
-        mode: "0644"
-
-    - name: Copy Dockerfile
-      copy:
-        src: ../../Dockerfile
-        dest: "{{ app_dir }}/Dockerfile"
-        mode: "0644"
-
-    - name: Copy application source
+    - name: Copy only the Java deployment inputs
       synchronize:
         src: ../../
         dest: "{{ app_dir }}/"
         rsync_opts:
-          - "--exclude=.git"
-          - "--exclude=target"
+          - "--include=/src/***"
+          - "--include=/pom.xml"
+          - "--include=/Dockerfile.java*"
+          - "--include=/docker-compose.java.yml"
+          - "--exclude=*"
 
     - name: Create .env file
       template:
@@ -56,6 +47,7 @@
     - name: Build and start containers
       community.docker.docker_compose_v2:
         project_src: "{{ app_dir }}"
+        files: [docker-compose.java.yml]
         build: always
         state: present
 

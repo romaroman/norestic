@@ -1,119 +1,65 @@
-# Restic Explorer
+# Norestic
 
-[![CI](https://github.com/tmseidel/restic-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/tmseidel/restic-explorer/actions/workflows/ci.yml)
-[![Build and Push Docker Image](https://github.com/tmseidel/restic-explorer/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/tmseidel/restic-explorer/actions/workflows/docker-publish.yml)
-[![Docker Hub](https://img.shields.io/docker/v/tmseidel/restic-explorer?label=Docker%20Hub&sort=semver)](https://hub.docker.com/r/tmseidel/restic-explorer)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+Norestic monitors existing [restic](https://restic.net/) backups. See which backups are overdue, compare copies across storage locations, browse retained snapshots and track how storage changes over time.
 
-A lightweight monitoring interface for [restic](https://restic.net/) backup repositories, built to feed status and health data into observability solutions such as Grafana, Prometheus, or Uptime Kuma. It includes its own dashboard UI for browsing repositories and snapshots, but its primary purpose is to expose reliable, queryable backup health signals to external monitoring systems. Built with Spring Boot 4, Thymeleaf, and Bootstrap 5.
+This is an independent fork of [Tom Seidel’s Restic Explorer 1.1.0](https://github.com/tmseidel/restic-explorer/tree/1.1.0). Norestic adds a Go service, SQLite storage, an offline dashboard, copy comparisons, storage forecasts and Prometheus metrics. The upstream MIT [license](LICENSE) and Git ancestry are preserved.
 
-![Dashboard](docs/screenshot_dashboard.png)
+## Start a monitor
 
-## Key Features
+From a checkout with Docker Compose installed, run
 
-- **Observability-First Health Signals** — `/actuator/health` exposes per-repository scan, integrity-check, and retention status for easy integration with Grafana, Prometheus, Uptime Kuma, or any HTTP-monitoring tool
-- **Multi-Repository Dashboard** — browse all your restic repos in one place with status badges, groups, and lock warnings
-- **Automated Scanning & Integrity Checks** — scheduled `restic snapshots` and `restic check --read-data`
-- **Retention Policies** — advisory daily/weekly/monthly/yearly rules with amber violation warnings
-- **Encrypted Credentials** — AES-256-GCM at rest for passwords and backend keys
-- **Dark Mode & Responsive UI** — Bootstrap 5.3 with automatic light/dark theme
-
-## Supported Backends
-
-| Backend | URL Format | Details |
-|---|---|---|
-| **Amazon S3 / S3-Compatible** | `s3:https://s3.amazonaws.com/bucket/path` | Access Key, Secret Key, Region |
-| **Azure Blob Storage** | `azure:container:/path` | Account Name, Account Key |
-| **SFTP** | `sftp:user@host:/path` | Key-based auth only ([tutorial](docs/SYSTEMTEST_SFTP.md)) |
-| **REST Server** | `rest:http://host:8000/` | Optional HTTP basic auth ([tutorial](docs/SYSTEMTEST_REST.md)) |
-| **Rclone** | `rclone:remote:path` | Any rclone-supported backend ([tutorial](docs/SYSTEMTEST_RCLONE.md)) |
-
-## Quick Start
-
-### Docker Compose (recommended)
-
-```bash
+```sh
 docker compose up --build -d
+docker compose logs monitor
 ```
 
-Open [http://localhost:8080](http://localhost:8080) and create the admin account on first launch.
+Open [the dashboard](http://127.0.0.1:8080/), enter the one-time setup token from the logs and create an administrator. Protect log access. A restart generates a fresh token until setup finishes. To supply your own bootstrap secret, set `NORESTIC_SETUP_TOKEN` before first launch.
 
-### Docker Hub
+For OpenID Connect, follow the [administrator setup guide](docs/GO_DEPLOYMENT.md#openid-connect) before starting the container.
 
-```bash
-docker pull tmseidel/restic-explorer:latest
-```
+Choose **Add repository**. Provide a unique display name, the address as seen **inside the container**, and the repository password. Backend credentials go in a separate field. The first scheduled scan starts within 15 seconds when a worker is free. The first traversal can take much longer than subsequent scans.
 
-See [Configuration → Docker Hub Image](docs/CONFIGURATION.md#docker-hub-image) for a full `docker-compose.yml`.
+| Backend | Example address | Access |
+| --- | --- | --- |
+| Local or mounted filesystem | `/backups/documents` | Read-only volume mount |
+| S3-compatible | `s3:https://storage.example.org/bucket/path` | AWS access key, secret and optional region or session token |
+| Azure | `azure:container:/path` | Account name, key and optional endpoint suffix |
+| B2 | `b2:bucket:path` | Account ID and application key |
+| REST | `rest:https://backup.example.org/repo/` | Optional REST username and password |
+| SFTP | `sftp:user@server:/path` | Mount a dedicated SSH configuration, key and known hosts |
+| Rclone | `rclone:remote:path` | Mount a dedicated rclone configuration |
 
-### Local Development
+Use the form’s **Supported keys** list for credential names. Enter one `KEY=value` per line. Keep credentials out of URLs. Edits leave blank secrets unchanged. The repository address is fixed to keep history associated with the correct target.
 
-```bash
-mvn spring-boot:run       # Start with H2 file DB
-mvn test                  # Run tests (H2 in-memory)
-mvn clean package         # Build jar
-```
+### Locations and copy sets
 
-Requires Java 21+ and [restic](https://restic.readthedocs.io/en/stable/020_installation.html) on PATH.
+- **Group** filters the repository dashboard. Use it for a team, application or environment.
+- **Location** separates charts. Leave it blank for a single default location.
+- **Copy set** links replicas. For example, name two monitors “Invoices east” and “Invoices west”, give them different locations and enter `invoices` in both copy sets. The comparison uses the latest snapshot time and tree from each enabled, successfully scanned repository. A single configured member, paused copy or unsuccessful scan calls for review. It cannot detect a location you never registered.
+- **Forecast** is optional. Enter each repository’s cost per decimal TB per 30 days and a common currency within a location. Zero excludes it. Estimates use up to 360 successful scans, with growth extrapolated only after seven days of history within a 30-day window. Transfer, discounts and storage overhead are excluded.
 
-## Querying Backup Health
+The [overview](http://127.0.0.1:8080/overview) shows a 30-day restore calendar, size and file trends, backup timing when snapshot summaries are available, raw storage and estimated deduplication. Gaps may reflect pruning. A drop of at least 20% against the median of three preceding points is highlighted.
 
-The main integration point is `GET /actuator/health`. It returns the overall application status and a `resticMetadata` object with per-repository scan, check, and retention information.
+### Monitoring
 
-### Basic curl checks
+| Endpoint | Purpose |
+| --- | --- |
+| `/live` | Process and database liveness for Docker |
+| `/health` | Status only, available to probes after setup even in private mode |
+| `/actuator/health` | Per-repository details under `components.resticMetadata.details` |
+| `/api/status` | Overall state, repository statuses and running jobs |
+| `/metrics` or `/actuator/prometheus` | Prometheus metrics with repository and location labels |
 
-```bash
-# Overall status (HTTP 200 when healthy, non-200 when any repo failed)
-curl -fsS http://localhost:8080/actuator/health | jq .
+A failed scan, failed integrity check or overdue backup returns HTTP 503 on the health endpoint. Set **Maximum backup age** to catch a backup job that stopped while the repository remains reachable. Zero disables the age check. Retention gaps are advisory and never trigger HTTP 503. Weekly rules use ISO weeks. A failed scan preserves the previous snapshot cache. Pending scans and an empty installation do not trigger 503, so monitor the repository count and last success time too.
 
-# Number of healthy vs unhealthy repositories
-curl -fsS http://localhost:8080/actuator/health | jq '.components.resticMetadata.details | {healthy: .healthyRepositories, unhealthy: .unhealthyRepositories}'
+Full checks use `restic check --read-data` and can incur transfer fees. They are off by default. Scans, checks and TAR downloads run without acquiring restic locks. Coordinate maintenance with your backup schedule. Removing a monitor deletes its cached data only. **Unlock** explicitly runs `restic unlock` against the repository and requires write access. Grant read-only access for observation.
 
-# Per-repo status for a repository named "nas-backup"
-curl -fsS http://localhost:8080/actuator/health | jq '.components.resticMetadata.details."repository_nas-backup"'
-```
+## Deploy and upgrade
 
-### Common jq filters
+- [Independent instances, configuration and release workflow](docs/GO_DEPLOYMENT.md)
+- [Import Java/PostgreSQL data and roll back](docs/GO_MIGRATION.md)
+- [Build, run and test from source](CONTRIBUTING.md)
 
-```bash
-# List every repository and its last scan/check status
-curl -fsS http://localhost:8080/actuator/health | jq '.components.resticMetadata.details | to_entries[] | select(.key | startswith("repository_")) | {name: .key, scan: .value.lastScanStatus, check: .value.lastCheckStatus, retentionOK: .value.retentionPolicyFulfilled}'
+The Go image includes restic, rclone and OpenSSH. It runs as UID 1000 with a separate SQLite database per instance. No Java, external database or external chart service is required. Only the Go service is built by the default Dockerfile. The Spring implementation in `src/`, its original documentation and the Ansible playbook remain available for existing Java installations.
 
-# Show only repositories with scan or check failures
-curl -fsS http://localhost:8080/actuator/health | jq '.components.resticMetadata.details | to_entries[] | select(.key | startswith("repository_")) | select(.value.lastScanStatus == "FAILED" or .value.lastCheckStatus == "FAILED")'
-
-# Count total repositories and cached snapshots
-curl -fsS http://localhost:8080/actuator/health | jq '.components.resticMetadata.details | {repos: .totalRepositories, snapshots: .totalCachedSnapshots}'
-```
-
-### Integrations
-
-- **Uptime Kuma / simple HTTP monitor** — monitor `http://localhost:8080/actuator/health`. The endpoint returns HTTP 503 when any repository scan or integrity check has failed.
-- **Prometheus** — scrape `/actuator/prometheus` (if enabled) or use the [JSON exporter](https://github.com/prometheus-community/json_exporter) against `/actuator/health` to turn `healthyRepositories` / `unhealthyRepositories` into metrics.
-- **Grafana** — use the [Infinity](https://grafana.com/grafana/plugins/yesoreyeram-infinity-datasource/) or [JSON API](https://grafana.com/grafana/plugins/marcusolsson-json-datasource/) datasource to query `/actuator/health` and build per-repo health panels.
-
-See [Configuration](docs/CONFIGURATION.md) for enabling `/actuator/prometheus` and securing actuator access.
-
-## Screenshots
-
-| Dashboard | Snapshots | Snapshot Detail |
-|---|---|---|
-| ![Dashboard](docs/screenshot_dashboard.png) | ![Snapshots](docs/screenshot_snapshots.png) | ![Detail](docs/screenshot_snapshot.png) |
-
-## Documentation
-
-| Document | Description |
-|---|---|
-| [User Guide](docs/USER_GUIDE.md) | Setup, adding repositories, browsing snapshots, retention policies |
-| [Configuration](docs/CONFIGURATION.md) | Properties, Docker env vars, encryption, deployment, migration |
-| [Architecture](docs/ARCHITECTURE.md) | System design, data model, extensibility, technology stack |
-| [SFTP Testing](docs/SYSTEMTEST_SFTP.md) | SFTP backend setup tutorial |
-| [REST Server Testing](docs/SYSTEMTEST_REST.md) | REST server backend setup tutorial |
-| [Rclone Testing](docs/SYSTEMTEST_RCLONE.md) | Rclone backend setup tutorial |
-| [Contributing](CONTRIBUTING.md) | How to contribute |
-| [Code of Conduct](CODE_OF_CONDUCT.md) | Community guidelines |
-
-## License
-
-[MIT](LICENSE) — © 2026 Tom Seidel
-
+**Access defaults** — Compose publishes on host loopback. After setup, reads are public to anyone who can reach the service, including hostnames, tags, metrics and repository names. Admin access is required for configuration, manual jobs, downloads and viewing paths. For a shared environment enable `NORESTIC_PRIVATE=true` and put the service behind HTTPS with restricted network access.

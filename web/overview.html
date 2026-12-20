@@ -1,0 +1,88 @@
+{{define "overview"}}{{template "head" .}}
+<div id="overview" data-series="{{.Series}}" data-today="{{.Today}}" data-zone="{{.Zone}}" data-currency="{{.Currency}}">
+<h1>Backup overview</h1>
+{{if .Locations}}<nav aria-label="Storage location" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+{{range .Locations}}<a class="btn btn-outline-primary {{if eq . $.Location}}active{{end}}" href="/overview?location={{.}}" {{if eq . $.Location}}aria-current="page"{{end}}>{{.}}</a>{{end}}
+<span class="ms-auto small">{{.Today}} · {{.Zone}}</span></nav>{{end}}
+{{if .Comparisons}}<details class="card mb-3" {{if ne .Matched (len .Comparisons)}}open{{end}}>
+<summary>Latest restore points match in {{.Matched}} of {{len .Comparisons}} copy sets</summary>
+<p class="hint">Compares snapshot times and file trees across all configured copies. Each location scans independently.</p>
+{{range .Comparisons}}<div class="border-top py-2"><strong>{{.Name}}</strong> · {{if .Matches}}Match{{else}}Check copies{{end}}
+{{range .Copies}}<div><a href="/repositories/{{.ID}}/snapshots">{{.Location}} · {{.Name}}</a> · {{with .Snapshots}}{{date (index . 0).Time}}{{else}}—{{end}} · {{.Scan}}{{if not .Enabled}} · Paused{{end}}</div>{{end}}</div>{{end}}</details>{{end}}
+    <noscript>Enable JavaScript to view the charts.</noscript>
+    <p id="chart-error" role="alert" class="alert alert-warning" hidden>Some metrics could not be displayed. Reload to try again.</p>
+    {{if not .Series}}<p>Add a repository to start collecting backup metrics.</p>
+    {{else}}<div class="row g-3">
+        <div class="col-12"><dl class="metrics card mb-0">
+            <div><dt>Snapshots</dt><dd id="snapshotCount">—</dd></div>
+            <div><dt>Latest restore size</dt><dd id="latest">—</dd></div>
+            <div><dt>Stored data</dt><dd id="storage">—</dd></div>
+            <div><dt>Deduplication</dt><dd id="savings">—</dd></div>
+        </dl></div>
+        <section class="col-12"><div class="card">
+            <div class="chart-heading">
+                <h2>Restore points</h2>
+                <div class="legend small">
+                    <span>Retained</span>
+                    <span>Unusual drop</span>
+                    <span>No restore point</span>
+                </div>
+            </div>
+            <p class="hint">Last 30 days of retained snapshots. Empty dates may reflect pruning.</p>
+            <div class="overflow-x-auto" id="dates"><div id="calendar"></div></div>
+            <details id="changes">
+                <summary><span>Recent changes</span> <span id="change-count"></span></summary>
+                <p class="hint">Flags drops of at least 20% in restore size or files against the median of the prior three retained snapshots.</p>
+                <ul class="small mb-0" id="alerts"></ul>
+            </details>
+        </div></section>
+        <section class="col-12 col-lg-6"><div class="card">
+            <div class="chart-heading">
+                <h2>Snapshot history</h2>
+                <div class="d-flex gap-2">
+                    <select id="repo" class="form-select form-select-sm" aria-label="Repository"></select>
+                    <select id="measure" class="form-select form-select-sm" aria-label="Measure">
+                        <option value="bytes">Restore size</option>
+                        <option value="files">File count</option>
+                        <option value="duration">Duration</option>
+                    </select>
+                </div>
+            </div>
+            <p id="point-summary" class="hint" aria-live="polite"></p>
+            <div id="trend" class="plot"></div>
+        </div></section>
+        <section class="col-12 col-lg-6"><div class="card">
+            <div class="chart-heading">
+                <h2>Backup window</h2>
+                <select id="day" class="form-select form-select-sm" aria-label="Backup date"></select>
+            </div>
+            <p class="hint" id="timing" aria-live="polite"></p>
+            <div id="window" class="plot"></div>
+        </div></section>
+        <section class="col-12 col-lg-6"><div class="card">
+            <h2>Repository storage</h2>
+            <p class="hint">Raw blob size across all retained snapshots</p>
+            <div id="volume" class="plot"></div>
+        </div></section>
+        <section class="col-12 col-lg-6"><div class="card">
+            <h2>Deduplication estimates</h2>
+            <p class="hint">Logical restore bytes saved before compression. Tree metadata can reduce the estimate.</p>
+            <div id="dedup" class="plot"></div>
+        </div></section>
+        <section class="col-12 {{if .Currency}}col-lg-6{{end}}"><div class="card">
+            <div class="chart-heading">
+                <h2>Storage history</h2>
+                <select id="history-repo" class="form-select form-select-sm" aria-label="Repository"></select>
+            </div>
+            <p id="growth-hint" class="hint" aria-live="polite">Raw bytes from up to 360 successful scans</p>
+            <div id="history" class="plot"></div>
+        </div></section>
+        {{if .Currency}}<section class="col-12 col-lg-6"><div class="card">
+            <h2>Storage forecast</h2>
+            <p class="hint">Estimated charges per 30 days for priced repositories only. Excludes transfer, discounts and overhead.</p>
+            <div id="forecast" class="plot"></div>
+            <p class="hint mb-0" id="forecast-note"></p>
+        </div></section>
+    {{end}}</div>{{end}}</div>
+{{if .Series}}<script src="/static/vendor/echarts.min.js"></script>
+<script type="module" src="/static/overview.js"></script>{{end}}{{template "foot"}}{{end}}

@@ -42,3 +42,12 @@ Thumbs.db
 
 # Application data
 /data/
+
+# Go builds and local configuration
+/norestic
+/node_modules/
+/web/static/vendor/
+.env
+.env.*
+*.sqlite*
+/legacy-export.json

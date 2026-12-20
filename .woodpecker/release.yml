@@ -1,0 +1,19 @@
+when:
+  - event: [push, pull_request, manual]
+
+steps:
+  - name: charts
+    image: docker.io/library/node:24-alpine
+    commands:
+      - npm ci --ignore-scripts
+      - npm run build
+      - node --check web/static/overview.js
+      - node --test web/*.mjs
+
+  - name: verify
+    image: docker.io/library/golang:1.27-alpine
+    commands:
+      - apk add --no-cache restic
+      - go vet ./...
+      - go test ./...
+      - CGO_ENABLED=0 go build -trimpath -o norestic .

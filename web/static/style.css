@@ -1,0 +1,57 @@
+#overview {
+    --ocean: #2071c6;
+    --teal: #087e72;
+    --amber: #b9600c;
+    font-variant-numeric: tabular-nums;
+}
+[data-bs-theme=dark] #overview { --ocean: #70b5ff; --teal: #4dcebb; --amber: #ffb451; }
+#overview .card { padding: clamp(14px, 2vw, 24px); height: 100%; border-radius: 14px; }
+#overview h2 { font-size: 1.06rem; font-weight: 650; margin: 0; }
+#overview .hint, #overview dt { color: var(--bs-secondary-color); font-size: .84rem; }
+#overview .hint { margin: 6px 0 12px; }
+#overview .chart-heading, #overview .legend { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+#overview select { width:auto; max-width:100%; }
+#overview .chart-heading > div { max-width:100%; flex-wrap:wrap; }
+#overview .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+#overview .metrics>div { padding-left:14px; border-left:3px solid var(--ocean); }
+#overview .metrics>div:nth-child(even) { border-color:var(--teal); }
+#overview dt { font-weight:500; }
+#overview dd { font-size:clamp(1.1rem, 2vw, 1.6rem); font-weight:650; margin:2px 0 0; letter-spacing:-.03em; }
+#overview .plot { height:260px; width:100%; margin-top:auto; overflow:hidden; color:var(--bs-secondary-color); }
+#overview .legend { font-size:.77rem; }
+#overview .legend span::before { content:""; display:inline-block; width:10px; height:10px; margin-right:5px; border-radius:3px; background:var(--teal); }
+#overview .legend span:nth-child(2)::before, #calendar a.drop { background:var(--amber); }
+#overview .legend span:last-child::before, #calendar .cell.blank { background:var(--bs-secondary-bg); }
+#calendar { display:grid; grid-template-columns:105px repeat(30,minmax(0,1fr)); gap:4px; align-items:center; font-size:.8rem; }
+#calendar > :first-child { align-self:stretch; }
+#calendar .host { color:inherit; text-decoration:none; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; font-weight:550; }
+#calendar .host:hover { text-decoration:underline; }
+#calendar .day { text-align:center; font-size:.69rem; color:var(--bs-secondary-color); }
+#calendar .cell { border-radius:4px; height:22px; background:var(--teal); text-align:center; text-decoration:none; color:var(--bs-body-bg); font-weight:700; }
+#calendar a.cell:hover, #calendar a.cell:focus-visible { outline:2px solid var(--bs-body-color); }
+#changes { border-top:1px solid var(--bs-border-color); margin-top:18px; padding-top:14px; font-size:.9rem; }
+#change-count { font-weight:600; }
+@media(max-width:767px) {
+    #overview .metrics { grid-template-columns: 1fr 1fr; }
+    #calendar { min-width:880px; }
+    #calendar .host { position:sticky; left:0; background:var(--bs-body-bg); }
+    #calendar .cell { height:26px; line-height:26px; }
+}
+body {background:var(--bs-tertiary-bg);font-variant-numeric:tabular-nums}
+.top {background:#10263e;color:white;padding:1rem 0}
+.top a {color:#f1f7ff;text-decoration:none}
+.top a:hover,a[aria-current=page] {text-decoration:underline}
+.brand {font-weight:750;font-size:1.32rem;letter-spacing:-.05em}
+.brand:before {content:"";display:inline-block;width:.86em;height:.86em;border:.21em solid #61d4ba;border-radius:50%;margin-right:.48em;vertical-align:-.02em}
+h1 {font-size:1.65rem;font-weight:680;letter-spacing:-.035em;margin-bottom:1.25rem}
+h2,legend {font-size:1.1rem;font-weight:650}
+.card {border-radius:14px}
+.table>:not(caption)>*>* {padding:1rem}
+.table th {white-space:nowrap}
+.sub,small {font-size:.85rem;color:var(--bs-secondary-color);font-weight:400}
+form label {display:block;margin-top:1rem;font-size:.95rem;font-weight:550}
+input:not([type=checkbox]),textarea {display:block;width:100%;margin:.3rem 0;padding:.55rem .75rem;color:var(--bs-body-color);background:var(--bs-body-bg);border:1px solid var(--bs-border-color);border-radius:.45rem}
+.fields {display:grid;gap:0 1.25rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));align-items:center}
+legend {grid-column:1/-1;float:none;margin:0}
+fieldset+fieldset,fieldset:not(:first-child){border-top:1px solid var(--bs-border-color);padding-top:1.25rem;margin-top:1.5rem}
+.narrow{max-width:440px}

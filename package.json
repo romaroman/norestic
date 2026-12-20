@@ -1,0 +1,12 @@
+{
+  "name": "norestic",
+  "private": true,
+  "scripts": {
+    "build": "mkdir -p web/static/vendor && cp node_modules/bootstrap/dist/css/bootstrap.min.css node_modules/echarts/dist/echarts.min.js web/static/vendor/ && cp node_modules/echarts/LICENSE web/static/vendor/echarts-LICENSE.txt && cp node_modules/bootstrap/LICENSE web/static/vendor/bootstrap-LICENSE.txt && cp node_modules/echarts/NOTICE web/static/vendor/echarts-NOTICE.txt"
+  },
+  "dependencies": {
+    "bootstrap": "5.3.8",
+    "echarts": "6.1.0"
+  },
+  "type": "module"
+}

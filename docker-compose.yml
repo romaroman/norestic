@@ -1,41 +1,29 @@
 services:
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
+  monitor:
+    image: ${NORESTIC_IMAGE:-norestic:local}
+    build: .
+    pull_policy: never
     ports:
-      - "8080:8080"
+      - "127.0.0.1:${NORESTIC_PORT:-8080}:8080"
     environment:
-      SPRING_PROFILES_ACTIVE: docker
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_NAME: resticexplorer
-      DB_USER: resticexplorer
-      DB_PASSWORD: resticexplorer
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
+      NORESTIC_SETUP_TOKEN: ${NORESTIC_SETUP_TOKEN:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URL: ${OIDC_REDIRECT_URL:-}
+      OIDC_ADMIN_SUBJECTS: ${OIDC_ADMIN_SUBJECTS:-}
+      OIDC_FIRST_ADMIN: ${OIDC_FIRST_ADMIN:-false}
+      TZ: ${TZ:-UTC}
+      NORESTIC_SECURE_COOKIE: ${NORESTIC_SECURE_COOKIE:-false}
+      NORESTIC_PRIVATE: ${NORESTIC_PRIVATE:-false}
+      RESTIC_ENCRYPTION_KEY: ${RESTIC_ENCRYPTION_KEY:-}
+      RESTIC_TIMEOUT: ${RESTIC_TIMEOUT:-30m}
+      NORESTIC_WORKERS: ${NORESTIC_WORKERS:-2}
     volumes:
-      - app-data:/app/data
-
-  db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: resticexplorer
-      POSTGRES_USER: resticexplorer
-      POSTGRES_PASSWORD: resticexplorer
-    ports:
-      - "5432:5432"
-    volumes:
-      - db-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U resticexplorer"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - monitor-data:/data
     restart: unless-stopped
-
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
 volumes:
-  app-data:
-  db-data:
+  monitor-data:

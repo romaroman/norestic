@@ -1,36 +1,30 @@
-FROM eclipse-temurin:21-jdk-alpine AS build
+FROM --platform=$BUILDPLATFORM node:24-alpine AS assets
+WORKDIR /src
+COPY package*.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund && npm run build
 
-WORKDIR /app
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY *.go ./
+COPY web/ web/
+COPY --from=assets /src/web/static/vendor/ web/static/vendor/
+ARG TARGETOS
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /norestic .
 
-# Cache Maven dependencies in a separate layer
-COPY pom.xml .
-RUN apk add --no-cache maven && \
-    mvn dependency:go-offline -B
-
-# Build the application (source changes don't bust the dependency cache)
-COPY src ./src
-RUN mvn clean package -DskipTests -o
-
-# --- Runtime image ---
-FROM eclipse-temurin:21-jre-alpine
-
-# Use UID/GID 1000 so bind-mounted SSH keys (owned by the default host user) are readable.
-RUN apk add --no-cache restic rclone ca-certificates openssh-client curl && \
-    addgroup -g 1000 appgroup && adduser -u 1000 -G appgroup -D appuser && \
-    mkdir -p /app/data /app/ssh && chown -R appuser:appgroup /app
-
-WORKDIR /app
-COPY --from=build --chown=appuser:appgroup /app/target/*.jar app.jar
-
-USER appuser
-
+FROM alpine:3.24
+RUN apk add --no-cache restic rclone ca-certificates openssh-client tzdata \
+    && addgroup -g 1000 norestic && adduser -D -u 1000 -G norestic norestic \
+    && mkdir /data && chown norestic:norestic /data
+COPY --from=build /norestic /usr/local/bin/norestic
+COPY LICENSE /usr/share/doc/norestic/LICENSE
+LABEL org.opencontainers.image.title="Norestic" \
+      org.opencontainers.image.description="Restic backup monitor derived from Restic Explorer" \
+      org.opencontainers.image.licenses="MIT"
+ENV NORESTIC_ADDR=:8080 NORESTIC_DATA=/data HOME=/home/norestic TZ=UTC
+USER 1000:1000
 EXPOSE 8080
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD curl -sf http://localhost:8080/actuator/health || exit 1
-
-ENTRYPOINT ["java", \
-    "-XX:+UseContainerSupport", \
-    "-XX:MaxRAMPercentage=75.0", \
-    "-jar", "app.jar", \
-    "--spring.profiles.active=docker"]
+HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:8080/live || exit 1
+ENTRYPOINT ["/usr/local/bin/norestic"]
