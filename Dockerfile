@@ -7,12 +7,13 @@ FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
-COPY *.go ./
+COPY cmd/ cmd/
+COPY internal/ internal/
 COPY web/ web/
 COPY --from=assets /src/web/static/vendor/ web/static/vendor/
 ARG TARGETOS
 ARG TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /norestic .
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /norestic ./cmd/norestic
 
 FROM alpine:3.24
 RUN apk add --no-cache restic rclone ca-certificates openssh-client tzdata \

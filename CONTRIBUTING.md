@@ -9,7 +9,7 @@ Use Go 1.26 or newer, Node 24 with npm, and restic on PATH on Linux or macOS. Bu
 ```sh
 npm ci --ignore-scripts
 npm run build
-go run .
+go run ./cmd/norestic
 ```
 
 Open http://127.0.0.1:8080 and use the one-time token printed at startup. The default data directory is `./data`. Rerun the npm build after updating frontend dependencies. Go embeds the files in `web/` on compilation.
@@ -17,7 +17,7 @@ Open http://127.0.0.1:8080 and use the one-time token printed at startup. The de
 ## Verification
 
 ```sh
-gofmt -l *.go
+gofmt -l cmd internal web
 go vet ./...
 go test -race ./...
 node --check web/static/overview.js
@@ -30,10 +30,11 @@ The integration test creates a temporary local repository, checks a backup and d
 
 ## Source guide
 
-- `main.go` wires HTTP, shutdown and embedded files. `auth.go` handles local and OIDC login.
-- `restic.go` runs bounded jobs, collects metrics and evaluates advisory retention rules.
-- `store.go` owns SQLite storage and credential encryption. `import.go` reads [legacy exports](docs/GO_MIGRATION.md).
-- `web.go` handles forms and routes. `overview.go` projects public data. Keep paths, credentials and raw command errors out of public responses.
-- `web/` holds Go templates, browser assets and chart tests. Use explicit locations and copy sets. Avoid inferring topology from paths, product names or hosts.
+- `cmd/norestic` opens the database and starts the server or a one-time import.
+- `internal/monitor` defines repository settings, validates credentials and computes schedule and retention decisions.
+- `internal/restic` runs the CLI and decodes snapshots and statistics. Keep raw command output out of errors.
+- `internal/store` owns SQLite, credential encryption, administrator persistence and [imports](docs/migration.md).
+- `internal/server` coordinates jobs, authentication, HTTP handlers and dashboard data.
+- `web` embeds the templates and static files. Chart tests run with Node.
 
-For changes to the retained Java implementation, use Java 21, Maven, `mvn test` and any JavaScript tests present under `src/test/js`. Start that stack with `docker compose -f docker-compose.java.yml up --build`. The legacy guides in `docs/` refer to this implementation.
+Use explicit locations and copy sets. Never infer deployment topology from paths, product names or hosts.

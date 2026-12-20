@@ -1,10 +1,15 @@
 **
-!*.go
+!cmd/
+!cmd/**/*.go
+!internal/
+!internal/**/*.go
 !go.mod
 !go.sum
 !package*.json
 !web/
-!web/*.html
+!web/embed.go
+!web/templates/
+!web/templates/*.html
 !web/static/
 !web/static/*.css
 !web/static/*.js

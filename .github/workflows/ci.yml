@@ -23,5 +23,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y restic
       - run: npm ci --ignore-scripts && npm run build
       - run: node --check web/static/overview.js && node --test web/*.mjs
+      - run: test -z "$(gofmt -l cmd internal web)"
       - run: go vet ./... && go test -race ./...
+      - run: go build -trimpath ./cmd/norestic
       - run: docker compose config --quiet && docker build -t norestic:check .

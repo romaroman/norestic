@@ -1,0 +1,10 @@
+{{define "signed-out"}}{{template "head" .}}<h1>Signed out of Norestic</h1><p>Your identity provider may still be signed in.</p>{{template "foot"}}{{end}}
+{{define "login"}}{{template "head" .}}
+<form method="post" class="card mx-auto p-4 narrow">
+<h1>{{if .Setup}}Create administrator{{else if .Password}}Change password{{else}}Sign in{{end}}</h1>
+{{if .Setup}}<label>One-time token from the server log<input name="token" type="password" required autocomplete="off"></label>{{end}}
+{{if not .Password}}<label>Username<input name="username" autocomplete="username" required></label>{{end}}
+<label>{{if .Password}}Current password{{else}}Password{{end}}<input name="password" type="password" autocomplete="{{if .Setup}}new-password{{else}}current-password{{end}}" {{if .Setup}}minlength="12"{{end}} required></label>
+{{if .Password}}<label>New password<input name="new" type="password" autocomplete="new-password" minlength="12" required></label>{{end}}
+{{if or .Setup .Password}}<small>Use 12–72 bytes.</small>{{end}}
+<button class="btn btn-primary mt-3">Continue</button></form>{{template "foot"}}{{end}}

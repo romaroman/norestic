@@ -1,0 +1,17 @@
+{{define "snapshots"}}{{template "head" .}}
+<h1><a href="/repositories/{{.Repo.ID}}/snapshots">{{.Repo.Name}}</a> · Snapshots</h1>
+{{if .Snapshot.ID}}{{with .Snapshot}}<div class="card p-4"><code>{{.ID}}</code><h2 class="mt-3">{{date .Time}}</h2>
+<p>{{.Hostname}} · {{bytes .Bytes}} · {{.Files}} files</p>
+{{if .Duration}}<p>Backup took {{.Duration}} ms</p>{{end}}
+{{if .Tags}}<p>Tags · {{join .Tags ", "}}</p>{{end}}
+{{if $.Admin}}<p>User · {{.Username}}</p><p>Paths · {{join .Paths ", "}}</p>
+<a href="/download/{{$.Repo.ID}}/{{.ID}}">Download snapshot as TAR</a>{{end}}</div>{{end}}
+{{else}}<div class="card table-responsive"><table class="table mb-0">
+<thead><tr><th>Snapshot</th><th>Time · {{zone}}</th><th>Host</th><th>Size</th><th>Files</th></tr></thead>
+<tbody>{{range .Repo.Snapshots}}<tr><td><a href="/repositories/{{$.Repo.ID}}/snapshots/{{.ID}}">{{short .ID}}</a></td><td>{{date .Time}}</td><td>{{.Hostname}}</td><td>{{bytes .Bytes}}</td><td>{{.Files}}</td></tr>
+{{else}}<tr><td colspan="5">No retained snapshots in the cache.</td></tr>{{end}}</tbody></table></div>
+<nav class="mt-3 d-flex gap-3" aria-label="Snapshot pages">
+{{if ge .Previous 0}}<a href="?page={{.Previous}}">Newer snapshots</a>{{end}}
+{{if ge .Next 0}}<a href="?page={{.Next}}">Older snapshots</a>{{end}}
+</nav>{{end}}
+{{template "foot"}}{{end}}

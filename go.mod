@@ -1,4 +1,4 @@
-module norestic
+module github.com/romaroman/norestic
 
 go 1.26.0
 

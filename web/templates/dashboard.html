@@ -1,0 +1,26 @@
+{{define "dashboard"}}{{template "head" .}}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4"><h1 class="m-0 me-auto">Repositories</h1>
+<span class="badge {{if eq .Status "failed"}}text-bg-danger{{else if eq .Status "ok"}}text-bg-success{{else}}text-bg-secondary{{end}}">{{.Status}}</span>
+{{if .Admin}}<a class="btn btn-primary" href="/repositories/new">Add repository</a>{{end}}</div>
+{{if .Groups}}<nav class="d-flex gap-3 flex-wrap mb-3"><a href="/">All groups</a>{{range .Groups}}<a href="/?group={{.}}" {{if eq $.Group .}}aria-current="page"{{end}}>{{.}}</a>{{end}}</nav>{{end}}
+<section class="card table-responsive"><table class="table align-middle mb-0">
+<thead><tr><th>Repository</th><th>Scan</th><th>Latest snapshot</th><th>Stored</th><th>Integrity</th>{{if .Admin}}<th>Manage</th>{{end}}</tr></thead>
+<tbody>{{range .Repos}}<tr>
+<th scope="row"><a href="/repositories/{{.ID}}/snapshots">{{.Name}}</a>
+<div class="sub">{{.Location}}{{if .Group}} · {{.Group}}{{end}}{{if not .Enabled}} · Paused{{end}}</div></th>
+<td>{{if .Active}}<strong data-busy>{{.Active}} in progress</strong>{{else}}<span {{if eq .Scan "FAILED"}}class="text-danger"{{end}}>{{.Scan}}</span>{{end}}
+<div class="sub">{{date .Scanned}}</div>
+{{if .Stale}}<div class="text-danger">Backup overdue</div>{{end}}
+{{with .Warnings}}<details><summary class="badge text-bg-warning">Retention · {{len .}}</summary>{{range .}}<div class="small">{{.}}</div>{{end}}</details>{{end}}
+{{if .Locked}}<span class="text-warning-emphasis">{{.Locks}} locks</span>{{end}}</td>
+<td>{{with .Snapshots}}{{date (index . 0).Time}}{{else}}—{{end}}<div class="sub">{{len .Snapshots}} retained</div></td>
+<td>{{with .History}}{{stored (index . 0).Raw}}{{else}}—{{end}}</td>
+<td {{if eq .Check "FAILED"}}class="text-danger"{{end}}>{{if .Check}}{{.Check}}<div class="sub">{{date .Checked}}</div>{{else if .CheckMinutes}}Pending{{else}}Off{{end}}</td>
+{{if $.Admin}}<td><div class="d-flex flex-wrap gap-1">
+<form method="post" action="/repositories/{{.ID}}/scan"><button class="btn btn-sm btn-outline-primary" {{if .Active}}disabled{{end}}>Scan</button></form>
+<form method="post" action="/repositories/{{.ID}}/check"><button class="btn btn-sm btn-outline-secondary" {{if .Active}}disabled{{end}}>Check</button></form>
+<a class="btn btn-sm btn-link" href="/repositories/{{.ID}}/edit">Edit</a></div></td>{{end}}</tr>
+{{else}}<tr><td colspan="6" class="text-center p-5">No repositories here yet. {{if .Admin}}Add a repository to start monitoring.{{else}}Sign in to add a repository.{{end}}</td></tr>{{end}}
+</tbody></table></section>
+<p class="sub mt-3">Times in {{zone}} · Refreshes every 30 seconds. Integrity checks read all repository data.</p>
+<script src="/static/refresh.js"></script>{{template "foot"}}{{end}}

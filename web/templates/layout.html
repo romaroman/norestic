@@ -1,0 +1,36 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{if eq .Page "admin"}}Jobs{{else if eq .Page "overview"}}Overview{{else if eq .Page "dashboard"}}Repositories{{else}}Backup monitor{{end}} · Norestic</title>
+    <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/theme.js"></script>
+</head>
+<body>
+<header class="top">
+    <nav class="container d-flex flex-wrap align-items-center gap-3" aria-label="Main">
+        <a class="brand me-auto" href="/">Norestic</a>
+        <div class="nav-links d-flex gap-3">
+            <a href="/" {{if eq .Page "dashboard"}}aria-current="page"{{end}}>Repositories</a>
+            <a href="/overview" {{if eq .Page "overview"}}aria-current="page"{{end}}>Overview</a>
+            {{if .Admin}}<a href="/admin" {{if eq .Page "admin"}}aria-current="page"{{end}}>Jobs</a>{{end}}
+        </div>
+        {{if .Admin}}
+            <form action="/logout" method="post">
+                <button class="btn btn-sm btn-outline-light">Sign out</button>
+            </form>
+        {{else if not .Setup}}
+            <a href="/login">Sign in</a>
+        {{end}}
+    </nav>
+</header>
+<main class="container py-4">
+{{end}}
+
+{{define "foot"}}
+</main>
+</body>
+</html>
+{{end}}

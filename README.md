@@ -2,7 +2,7 @@
 
 Norestic monitors existing [restic](https://restic.net/) backups. See which backups are overdue, compare copies across storage locations, browse retained snapshots and track how storage changes over time.
 
-This is an independent fork of [Tom Seidel’s Restic Explorer 1.1.0](https://github.com/tmseidel/restic-explorer/tree/1.1.0). Norestic adds a Go service, SQLite storage, an offline dashboard, copy comparisons, storage forecasts and Prometheus metrics. The upstream MIT [license](LICENSE) and Git ancestry are preserved.
+Norestic is a Go rewrite of [Tom Seidel’s Restic Explorer 1.1.0](https://github.com/tmseidel/restic-explorer/tree/1.1.0). The fork uses SQLite and serves its dashboard directly from the binary. It adds copy comparisons, storage forecasts and Prometheus metrics. The upstream MIT [license](LICENSE) and Git ancestry are preserved.
 
 ## Start a monitor
 
@@ -15,7 +15,7 @@ docker compose logs monitor
 
 Open [the dashboard](http://127.0.0.1:8080/), enter the one-time setup token from the logs and create an administrator. Protect log access. A restart generates a fresh token until setup finishes. To supply your own bootstrap secret, set `NORESTIC_SETUP_TOKEN` before first launch.
 
-For OpenID Connect, follow the [administrator setup guide](docs/GO_DEPLOYMENT.md#openid-connect) before starting the container.
+For OpenID Connect, follow the [administrator setup guide](docs/deployment.md#openid-connect) before starting the container.
 
 Choose **Add repository**. Provide a unique display name, the address as seen **inside the container**, and the repository password. Backend credentials go in a separate field. The first scheduled scan starts within 15 seconds when a worker is free. The first traversal can take much longer than subsequent scans.
 
@@ -42,6 +42,8 @@ The [overview](http://127.0.0.1:8080/overview) shows a 30-day restore calendar, 
 
 ### Monitoring
 
+Open **Jobs** as an administrator to see ongoing work, the last scan or check, and the next scheduled job for each repository. Running jobs appear first, followed by upcoming work and paused repositories. Clearing a job’s error history leaves its current health and cached snapshots intact.
+
 | Endpoint | Purpose |
 | --- | --- |
 | `/live` | Process and database liveness for Docker |
@@ -56,10 +58,10 @@ Full checks use `restic check --read-data` and can incur transfer fees. They are
 
 ## Deploy and upgrade
 
-- [Independent instances, configuration and release workflow](docs/GO_DEPLOYMENT.md)
-- [Import Java/PostgreSQL data and roll back](docs/GO_MIGRATION.md)
+- [Independent instances, configuration and release workflow](docs/deployment.md)
+- [Import Java/PostgreSQL data and roll back](docs/migration.md)
 - [Build, run and test from source](CONTRIBUTING.md)
 
-The Go image includes restic, rclone and OpenSSH. It runs as UID 1000 with a separate SQLite database per instance. No Java, external database or external chart service is required. Only the Go service is built by the default Dockerfile. The Spring implementation in `src/`, its original documentation and the Ansible playbook remain available for existing Java installations.
+The container includes restic, rclone and OpenSSH. It runs as UID 1000 with a separate SQLite database per instance.
 
 **Access defaults** — Compose publishes on host loopback. After setup, reads are public to anyone who can reach the service, including hostnames, tags, metrics and repository names. Admin access is required for configuration, manual jobs, downloads and viewing paths. For a shared environment enable `NORESTIC_PRIVATE=true` and put the service behind HTTPS with restricted network access.
